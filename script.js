@@ -72,3 +72,73 @@ document.querySelectorAll('.dtab').forEach(b=>b.addEventListener('click',()=>{do
 $('livePause').addEventListener('click',function(){live=!live;this.textContent=live?'Pause':'Resume';document.querySelector('.dash').classList.toggle('paused',!live);if(live)start();else clearInterval(t)});
 $('liveClock').textContent=new Date().toLocaleTimeString('en-GB');paint();start();
 })();
+
+/* ===== Programmatic KPI Lab ===== */
+(function(){
+const box=document.getElementById('kpiLab');if(!box)return;
+const $=id=>document.getElementById(id),N=v=>{const x=parseFloat(v);return isFinite(x)?x:0},Q=(a,b,k=1)=>b?a/b*k:null;
+const SC={'Delivered':'#22c55e','Over-Delivered':'#a855f7','Under-Delivered':'#ef4444','Under-Pacing':'#f59e0b','On-Track':'#22d3ee','Paused-Client Request':'#64748b'};
+const rd=x=>Math.round(x*1e6)/1e6;
+function engine(bc,ax,av,bi){
+ if(bc==='Paused - Client Request')return['Paused-Client Request','Rule 1: the campaign is paused at client request.'];
+ if(ax>1.05)return['Over-Delivered','Rule 2: effective reach is above 105%.'];
+ if(av>.99)return[ax>=.95?'Delivered':'Under-Delivered','Rule 3: booked reach achievement is above 99%, so effective reach (95% threshold) decides.'];
+ if(bi>=.99)return[ax>=.95?'Delivered':'Under-Delivered','Rule 4: booked impression delivery is at least 99%, so effective reach (95% threshold) decides.'];
+ if(ax>=.95)return['Delivered','Rule 5: effective reach is at least 95%.'];
+ if(rd(bi-ax)>.05)return['Under-Pacing','Rule 6: impression delivery is more than 5 points ahead of effective reach.'];
+ if(rd(av-ax)>.05)return['Under-Pacing','Rule 7: reach achievement is more than 5 points ahead of effective reach.'];
+ return['On-Track','Rule 8: none of the earlier conditions applied.']}
+const PL=['DV360','The Trade Desk','YouTube','OTT / CTV'];
+const pin=(k,l)=>PL.map((p,i)=>[k+(i+1),p+' '+l]);
+const CALC=[
+{id:'basic',t:'Basic Campaign KPIs',F:['CPM = Spend ÷ Impressions × 1000','CTR = Clicks ÷ Impressions × 100','CPC = Spend ÷ Clicks · CPV = Spend ÷ Views','VTR = Views ÷ Impressions × 100 · VCR = Completions ÷ Impressions × 100','CPA = Spend ÷ Conversions · Conversion rate = Conversions ÷ Clicks × 100','Budget utilization = Spend ÷ Budget × 100 · Remaining = Budget − Spend','Average frequency = Impressions ÷ Reach · Estimated reach = Impressions ÷ Frequency'],
+ in:[['imp','Total impressions'],['clk','Total clicks'],['spend','Total spend'],['views','Total views'],['comp','Video completions'],['conv','Total conversions'],['reach','Total campaign reach'],['freq','Average frequency'],['budget','Total budget']],
+ S:{imp:2500000,clk:3200,spend:18750,views:410000,comp:310000,conv:240,reach:900000,freq:2.8,budget:25000},
+ run:v=>[['CPM',Q(v.spend,v.imp,1e3),'n'],['CTR',Q(v.clk,v.imp),'p'],['CPC',Q(v.spend,v.clk),'n'],['CPV',Q(v.spend,v.views),'n'],['VTR',Q(v.views,v.imp),'p'],['VCR',Q(v.comp,v.imp),'p'],['CPA',Q(v.spend,v.conv),'n'],['Conversion rate',Q(v.conv,v.clk),'p'],['Budget utilization',Q(v.spend,v.budget),'p'],['Remaining budget',v.budget?v.budget-v.spend:null,'n'],['Average frequency',Q(v.imp,v.reach),'n'],['Estimated reach',Q(v.imp,v.freq),'i']]},
+{id:'reach',t:'Reach & Frequency',F:['Reach achievement % = Delivered reach ÷ Booked reach','Impression delivery % = Delivered impressions ÷ Booked impressions','Effective reach % = Reach achievement % × min(Actual frequency ÷ Target frequency, 1)  (working approximation)','Gaps = Booked − Delivered · Frequency variance = Actual − Target','Status uses the Delivery Status Engine (campaign active)'],
+ in:[['br','Booked reach'],['dr','Delivered reach'],['bi','Booked impressions'],['di','Delivered impressions'],['tf','Target frequency'],['af','Actual frequency']],
+ S:{br:1200000,dr:1090000,bi:4000000,di:3820000,tf:3,af:2.8},
+ run:v=>{const ra=Q(v.dr,v.br),id=Q(v.di,v.bi),ff=v.tf&&v.af?Math.min(v.af/v.tf,1):null,er=ra!=null&&ff!=null?ra*ff:null;const r=[['Reach achievement',ra,'p'],['Impression delivery',id,'p'],['Effective reach',er,'p'],['Reach gap',v.br?v.br-v.dr:null,'i'],['Impression gap',v.bi?v.bi-v.di:null,'i'],['Frequency variance',v.tf?v.af-v.tf:null,'n']];if(er!=null&&id!=null){const e=engine('Active',er,ra,id);r.push(['Effective reach status',e[0],'chip'],['_note',e[1]])}return r}},
+{id:'status',t:'Delivery Status Engine',F:['Order of evaluation (first match wins):','1 Paused - Client Request → Paused-Client Request','2 Effective reach (AX) > 105% → Over-Delivered','3 Reach achievement (AV) > 99% → AX ≥ 95% Delivered, else Under-Delivered','4 Impression delivery (BI) ≥ 99% → AX ≥ 95% Delivered, else Under-Delivered','5 AX ≥ 95% → Delivered','6 BI − AX > 5 points → Under-Pacing · 7 AV − AX > 5 points → Under-Pacing','8 Otherwise → On-Track'],
+ in:[['bc','Campaign pause status (BC)','s'],['ax','Effective reach % (AX)'],['av','Booked reach achievement % (AV)'],['bi','Booked impression delivery % (BI)']],D:{bc:'Active'},
+ S:{bc:'Active',ax:92,av:97,bi:99.5},
+ run:(v,raw)=>{if(!['ax','av','bi'].some(k=>String(raw[k]).trim()!==''))return[['Status','—','n']];const e=engine(v.bc,v.ax/100,v.av/100,v.bi/100);return[['Delivery status',e[0],'chip'],['_note',e[1]]]}},
+{id:'pace',t:'Budget Pacing',F:['Expected spend = Budget × Days elapsed ÷ Flight days','Pacing % = Spend ÷ Expected spend (under 90% = under-pacing, over 110% = over-pacing)','Projected final spend = Spend ÷ Days elapsed × Flight days'],
+ in:[['budget','Total budget'],['spend','Spend to date'],['total','Flight days'],['el','Days elapsed']],S:{budget:100000,spend:46000,total:30,el:14},
+ run:v=>{const ex=v.total?v.budget*v.el/v.total:null,p=Q(v.spend,ex),r=[['Expected spend',ex,'n'],['Pacing',p,'p'],['Budget utilization',Q(v.spend,v.budget),'p'],['Remaining budget',v.budget?v.budget-v.spend:null,'n'],['Projected final spend',v.el?v.spend/v.el*v.total:null,'n']];if(p!=null)r.push(['Pacing status',p<.9?'Under-Pacing':p>1.1?'Over-Delivered':'On-Track','chip']);return r}},
+{id:'dimp',t:'Daily Required Impressions',F:['Remaining = Booked − Delivered','Required per day = Remaining ÷ Days left','Uplift needed = Required per day ÷ Current daily average − 1'],
+ in:[['booked','Booked impressions'],['deliv','Delivered impressions'],['total','Flight days'],['el','Days elapsed']],S:{booked:5000000,deliv:2600000,total:30,el:18},
+ run:v=>{const left=v.total-v.el,rem=v.booked-v.deliv,req=left>0?Q(rem,left):null,cur=Q(v.deliv,v.el);return[['Remaining impressions',v.booked?rem:null,'i'],['Days left',v.total?left:null,'i'],['Required per day',req,'i'],['Current daily average',cur,'i'],['Uplift needed',req!=null&&cur?req/cur-1:null,'p']]}},
+{id:'dspend',t:'Daily Required Spend',F:['Remaining budget = Budget − Spend','Required per day = Remaining ÷ Days left','Current daily average = Spend ÷ Days elapsed'],
+ in:[['budget','Total budget'],['spend','Spend to date'],['total','Flight days'],['el','Days elapsed']],S:{budget:80000,spend:31000,total:30,el:14},
+ run:v=>{const left=v.total-v.el,rem=v.budget-v.spend,req=left>0?Q(rem,left):null,cur=Q(v.spend,v.el);return[['Remaining budget',v.budget?rem:null,'n'],['Days left',v.total?left:null,'i'],['Required per day',req,'n'],['Current daily average',cur,'n'],['Change needed',req!=null&&cur?req/cur-1:null,'p']]}},
+{id:'fcst',t:'Campaign Completion Forecast',F:['Daily run-rate = Delivered ÷ Days elapsed','Projected total = Run-rate × Flight days','Projected delivery % = Projected total ÷ Booked','Days to complete = Remaining ÷ Run-rate'],
+ in:[['booked','Booked impressions'],['deliv','Delivered impressions'],['total','Flight days'],['el','Days elapsed']],S:{booked:6000000,deliv:2900000,total:30,el:16},
+ run:v=>{const rt=Q(v.deliv,v.el),pj=rt!=null?rt*v.total:null,pd=Q(pj,v.booked),r=[['Daily run-rate',rt,'i'],['Projected total',pj,'i'],['Projected delivery',pd,'p'],['Projected shortfall / (excess)',pj!=null&&v.booked?v.booked-pj:null,'i'],['Days to complete',rt?(v.booked-v.deliv)/rt:null,'n']];if(pd!=null)r.push(['Forecast status',pd>1.05?'Over-Delivered':pd>=.95?'Delivered':pd>=.9?'On-Track':'Under-Pacing','chip']);return r}},
+{id:'disc',t:'Impression Discrepancy',F:['Difference = Third-party − Platform impressions','Discrepancy % = Difference ÷ Platform impressions × 100','Within tolerance when |Discrepancy %| ≤ tolerance'],
+ in:[['plat','Platform impressions'],['third','Third-party impressions'],['tol','Tolerance %']],D:{tol:5},S:{plat:1000000,third:942000,tol:5},
+ run:v=>{const d=v.third-v.plat,p=Q(d,v.plat),r=[['Difference',v.plat?d:null,'i'],['Discrepancy',p,'p']];if(p!=null)r.push(['Result',Math.abs(p*100)<=v.tol?'Delivered':'Under-Delivered','chip',Math.abs(p*100)<=v.tol?'Within tolerance':'Needs review']);return r}},
+{id:'cpm',t:'Platform CPM Comparison',F:['CPM = Spend ÷ Impressions × 1000 for each platform','Blended CPM = Total spend ÷ Total impressions × 1000','Spread = Highest CPM ÷ Lowest CPM − 1'],
+ in:[...pin('s','spend'),...pin('i','impressions')],S:{s1:12000,s2:9000,s3:7500,s4:15000,i1:1800000,i2:900000,i3:1400000,i4:1000000},
+ run:v=>{const c=PL.map((p,i)=>[p,Q(v['s'+(i+1)],v['i'+(i+1)],1e3)]),ok=c.filter(x=>x[1]!=null),ts=PL.reduce((t,_,i)=>t+v['s'+(i+1)],0),ti=PL.reduce((t,_,i)=>t+v['i'+(i+1)],0),r=c.map(x=>[x[0]+' CPM',x[1],'n']);r.push(['Blended CPM',Q(ts,ti,1e3),'n']);if(ok.length>1){const lo=ok.reduce((a,b)=>b[1]<a[1]?b:a),hi=ok.reduce((a,b)=>b[1]>a[1]?b:a);r.push(['Lowest CPM',lo[0]+' ('+lo[1].toFixed(2)+')','txt'],['Highest CPM',hi[0]+' ('+hi[1].toFixed(2)+')','txt'],['Spread',lo[1]?hi[1]/lo[1]-1:null,'p'])}return r}},
+{id:'alloc',t:'Media Budget Allocation',F:['Allocated budget = Total budget × Share %','Expected impressions = Allocated budget ÷ CPM × 1000','Blended CPM = Total budget ÷ Total impressions × 1000','Shares should add up to 100%'],
+ in:[['budget','Total budget'],...pin('sh','share %'),...pin('c','CPM')],S:{budget:100000,sh1:30,sh2:25,sh3:25,sh4:20,c1:6.5,c2:9.5,c3:5.5,c4:14},
+ run:v=>{const sh=PL.reduce((t,_,i)=>t+v['sh'+(i+1)],0);let ti=0;const r=[];PL.forEach((p,i)=>{const a=v.budget*v['sh'+(i+1)]/100,im=Q(a,v['c'+(i+1)],1e3);ti+=im||0;r.push([p+' budget',a,'n'],[p+' impressions',im,'i'])});r.push(['Total impressions',ti||null,'i'],['Blended CPM',Q(v.budget,ti,1e3),'n'],['Share total',sh,'n'],['Allocation check',Math.abs(sh-100)<.01?'Delivered':'Under-Pacing','chip',Math.abs(sh-100)<.01?'Adds up to 100%':'Shares must total 100%']);return r}}
+];
+let cur=CALC[0],raw={};
+const fmt=(x,t)=>x==null||(typeof x==='number'&&!isFinite(x))?'—':t==='p'?(x*100).toFixed(2)+'%':t==='i'?Math.round(x).toLocaleString('en-US'):t==='txt'?x:(typeof x==='number'?x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):x);
+function vals(){const v={};cur.in.forEach(([k,,t])=>v[k]=t==='s'?raw[k]:N(raw[k]));return v}
+function calc(){const res=cur.run(vals(),raw);let note='',h='';res.forEach(r=>{if(r[0]==='_note'){note=r[1];return}h+=r[2]==='chip'?`<div class="lc"><span>${r[0]}</span><span class="ch" style="background:${SC[r[1]]}">${r[3]||r[1]}</span></div>`:`<div class="lc"><span>${r[0]}</span><b>${fmt(r[1],r[2])}</b></div>`});$('labCards').innerHTML=h;$('labNote').textContent=note;cur.last=res}
+function show(){$('labTitle').textContent=cur.t;$('labFormula').innerHTML=cur.F.map(x=>'<div>'+x+'</div>').join('');
+ $('labForm').innerHTML=cur.in.map(([k,l,t])=>t==='s'?`<label>${l}<select data-k="${k}"><option>Active</option><option>Paused - Client Request</option></select></label>`:`<label>${l}<input type="number" inputmode="decimal" min="0" step="any" data-k="${k}" placeholder="0"></label>`).join('');
+ cur.in.forEach(([k])=>{const e=$('labForm').querySelector(`[data-k="${k}"]`);e.value=raw[k]??'';});calc();
+ document.querySelectorAll('#labTabs button').forEach(b=>{const on=b.dataset.i===cur.id;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)})}
+function setRaw(o){raw={...(cur.D||{}),...o};cur.in.forEach(([k])=>{if(raw[k]==null)raw[k]=''})}
+$('labTabs').innerHTML=CALC.map(c=>`<button type="button" role="tab" data-i="${c.id}">${c.t}</button>`).join('');
+$('labTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=CALC.find(c=>c.id===b.dataset.i);setRaw({});show()};
+$('labForm').addEventListener('input',e=>{const k=e.target.dataset.k;if(k){raw[k]=e.target.value;calc()}});
+$('labSample').onclick=()=>{setRaw(cur.S);show()};$('labReset').onclick=()=>{setRaw({});show()};
+const toast=m=>{const t=$('toast');if(!t)return;t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2000)};
+$('labCopy').onclick=async()=>{const txt=cur.t+'\n'+(cur.last||[]).filter(r=>r[0]!=='_note').map(r=>r[0]+': '+(r[2]==='chip'?(r[3]||r[1]):fmt(r[1],r[2]))).join('\n');try{await navigator.clipboard.writeText(txt);toast('Results copied')}catch(_){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Results copied')}catch(__){toast('Copy not available')}a.remove()}};
+setRaw({});show();
+})();
