@@ -1,26 +1,25 @@
 # Mithilesh Kumar Mahato – Portfolio
 
-Static site (HTML, CSS, JavaScript). No build step.
+Static multi-page site. No build step.
 
-```
-index.html      page markup
-styles.css      styles
-script.js       menu, scroll effects, filters, live dashboard
-assets/         photo.jpg, favicon.svg
-netlify.toml    Netlify settings
-vercel.json     Vercel settings
-.nojekyll       lets GitHub Pages serve files as they are
-```
+| Page | File |
+|---|---|
+| Home | index.html |
+| About | about.html |
+| Experience | experience.html |
+| Skills | skills.html |
+| Projects & analytics | projects.html |
+| NOVA dashboard | dashboard.html |
+| Programmatic KPI Lab | kpi-lab.html |
+| Certifications | certifications.html |
+| Contact | contact.html |
+
+Shared files: styles.css, site.js (menu, reveal, contact form, resume check), kpi-lab.js, live-dash.js, assets/.
+
+## Edit later
+- Resume: add `assets/Mithilesh_Kumar_Mahato_Resume.pdf`; the Download Resume button appears on the Contact page automatically.
+- Search the HTML for `EDIT-UPWORK`, `EDIT-TECHM` and `VERIFY` comments.
+- HTML/CSS certificate: add a card to certifications.html when you have its credential URL.
 
 ## Deploy
-
-**Netlify (quickest):** go to app.netlify.com/drop and drag this folder onto the page. Or connect a Git repo; leave the build command empty and set the publish directory to `.`.
-
-**Vercel:** import the repo at vercel.com/new. Framework preset: Other. Leave build command and output directory empty. Or run `npx vercel` inside this folder.
-
-**GitHub Pages:** create a repository, upload these files to the root of the `main` branch, then open Settings > Pages and choose Source: Deploy from a branch, Branch: `main`, folder `/ (root)`. The site appears at `https://<username>.github.io/<repo>/`.
-
-## Before you go live
-- Confirm the email and phone number in the Contact section (search `mithileshtmahato` and `9835141642` in `index.html`).
-- Dashboard values are simulated. Keep client names, budgets and campaign IDs out of the page.
-- Icons use Font Awesome and fonts use Google Fonts from their CDNs, so the page needs internet access.
+Netlify: drag the folder to app.netlify.com/drop. Vercel: import the repo, framework "Other". GitHub Pages: Settings > Pages > Deploy from a branch > main / root.

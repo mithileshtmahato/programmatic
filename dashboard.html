@@ -59,11 +59,13 @@ pre{background:#050a14;border:1px solid var(--ln);border-radius:8px;padding:10px
 ul.ab{padding-left:18px;color:var(--mu)}ul.ab li{margin:3px 0}ul.ab b{color:var(--tx)}
 @media (max-width:900px){.app{grid-template-columns:1fr}aside{position:static;height:auto;display:flex;overflow-x:auto;gap:4px;padding:8px}aside .lg,aside .lgs{display:none}aside button{white-space:nowrap;width:auto}.g{grid-template-columns:1fr}.row{grid-template-columns:110px 1fr 50px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.sitebar{display:flex;gap:18px;flex-wrap:wrap;padding:8px 18px;background:#050a14;border-bottom:1px solid var(--ln);font-size:12px}.sitebar a{color:var(--mu);text-decoration:none}.sitebar a:hover{color:var(--cy)}
 </style>
 </head>
 <body>
+<div class="sitebar"><a href="index.html">← Portfolio home</a><a href="projects.html">Projects</a><a href="kpi-lab.html">KPI Lab</a><a href="contact.html">Contact</a></div>
 <div class="app">
-<aside id="nav"><div class="lg">NOVA · TRADING DESK</div><div class="lgs">Programmatic Intelligence</div><button onclick="location.href='index.html'">← Back to portfolio</button></aside>
+<aside id="nav"><div class="lg">NOVA · TRADING DESK</div><div class="lgs">Programmatic Intelligence</div></aside>
 <main>
 <div class="bar">
 <label>From<input type="date" id="f1"></label><label>To<input type="date" id="f2"></label>
