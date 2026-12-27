@@ -4,13 +4,62 @@ const LMS=window.AcademyLMS,M=window.AcademyLMSModel,$=id=>document.getElementBy
 const element=(tag,cls,text)=>{let e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e};
 const theme=$('lms-theme');
 if(theme){function themeLabel(){theme.textContent=document.documentElement.dataset.pfTheme==='light'?'Dark mode':'Light mode'};themeLabel();theme.onclick=()=>{const v=document.documentElement.dataset.pfTheme==='light'?'dark':'light';document.documentElement.dataset.pfTheme=v;try{localStorage.setItem('mithilesh.portfolio.theme.v1',v)}catch{}themeLabel()}}
-const humanError=e=>{switch(e?.code){case 'auth/popup-blocked':return 'Popup blocked. Allow popups for this website and try again.';case 'auth/popup-closed-by-user':return 'Sign-in cancelled. You can retry.';case 'auth/unauthorized-domain':return 'This hostname is not authorized in Firebase Authentication.';case 'auth/operation-not-allowed':return 'Enable the Google provider in Firebase Authentication.';case 'auth/network-request-failed':return 'Network blocked or unavailable. Check the connection.';default:return 'Could not complete sign-in. Check Firebase configuration, provider and browser restrictions.'}};
+const humanError=e=>{switch(e?.code){
+ case 'auth/popup-blocked':return 'Popup blocked. Allow popups and try again.';
+ case 'auth/popup-closed-by-user':case 'auth/cancelled-popup-request':return 'Google sign-in cancelled. You can retry.';
+ case 'auth/unauthorized-domain':return 'This website is not authorized in Firebase Authentication.';
+ case 'auth/operation-not-allowed':return 'This sign-in method is not enabled yet. Try Google or contact the Academy administrator.';
+ case 'auth/network-request-failed':return 'Network blocked or unavailable. Check your connection.';
+ case 'auth/invalid-email':return 'Enter a valid email address.';
+ case 'auth/invalid-credential':case 'auth/invalid-login-credentials':case 'auth/wrong-password':case 'auth/user-not-found':case 'auth/user-disabled':return 'Could not sign in with those details. Try again, use Google, or reset your password.';
+ case 'auth/email-already-in-use':case 'auth/account-exists-with-different-credential':case 'auth/credential-already-in-use':return 'Could not create or connect this account. If you already have an account, use your original sign-in method or try password reset.';
+ case 'auth/weak-password':case 'auth/password-does-not-meet-requirements':return 'Choose a stronger password that meets the password requirements.';
+ case 'auth/too-many-requests':return 'Too many attempts. Please wait before trying again.';
+ case 'auth/quota-exceeded':return 'Email or authentication limits have been reached. Try again later.';
+ default:return 'Could not complete the request. Check your connection and try again.';
+}};
 await LMS.ready;
 if($('google-login')){
- const button=$('google-login'),error=$('login-error');let busy=false,attemptError='';
- const paint=()=>{const s=LMS.status();$('login-status').textContent=s.message;button.disabled=busy||!s.configured||s.mode==='unavailable';button.hidden=!!s.user;$('remember-label').hidden=!!s.user;$('open-dashboard').hidden=!s.user;$('login-signout').hidden=!s.user;$('sign-title').textContent=s.user?'Signed in as '+s.user.name:'Welcome to the Academy';$('sign-description').textContent=s.user?'Your learning records are tied to this account.':'Sign in with your own Google account. We do not store your Google password.';error.hidden=!attemptError;error.textContent=attemptError};
- button.onclick=async()=>{busy=true;attemptError='';paint();try{await LMS.signIn($('remember').checked)}catch(e){attemptError=humanError(e)}finally{busy=false;paint()}};
- $('login-signout').onclick=()=>LMS.signOut().catch(e=>{attemptError=humanError(e);paint()});
+ const google=$('google-login'),form=$('email-form'),email=$('auth-email'),password=$('auth-password'),confirmation=$('auth-confirm'),submit=$('email-submit'),error=$('login-error'),success=$('login-success');
+ let mode='login',busy=false,attemptError='',notice='';
+ function paint(){
+  const s=LMS.status(),available=s.configured&&!['setup','loading','unavailable'].includes(s.mode),disabled=busy||!available||s.locked,account=!!s.user,reset=mode==='reset',register=mode==='register';
+  $('login-status').textContent=s.message;
+  $('signed-out-actions').hidden=account;$('signed-in-actions').hidden=!account;
+  $('sign-title').textContent=account?'Your Academy account':mode==='reset'?'Reset password':mode==='register'?'Create your Academy account':'Welcome to the Academy';
+  $('sign-description').textContent=account?('Signed in as '+(s.user.email||s.user.name)):mode==='reset'?'Request a secure password reset link.':'Choose how to continue learning.';
+  google.disabled=disabled;submit.disabled=disabled;email.disabled=disabled;password.disabled=disabled||reset;confirmation.disabled=disabled||!register;$('remember').disabled=disabled||reset;
+  for(const id of ['email-mode-login','email-mode-register','forgot-password','back-to-login','show-password'])$(id).disabled=busy;
+  $('email-mode-login').setAttribute('aria-pressed',String(!register));$('email-mode-register').setAttribute('aria-pressed',String(register));
+  $('password-field').hidden=reset;$('password-options').hidden=reset;$('confirm-field').hidden=!register;$('reset-description').hidden=!reset;$('back-to-login').hidden=!reset;$('forgot-password').hidden=register;$('remember-label').hidden=reset;
+  password.required=!reset;confirmation.required=register;password.minLength=register?8:0;password.autocomplete=register?'new-password':'current-password';
+  password.placeholder=register?'At least 8 characters':'Your password';
+  submit.textContent=busy?'Please wait…':reset?'Send password reset link':register?'Create account':'Log in with email';
+  $('verify-panel').hidden=!(account&&s.user.passwordAccount&&!s.user.emailVerified);
+  for(const id of ['resend-verification','refresh-verification','login-signout'])$(id).disabled=busy;
+  error.hidden=!attemptError;error.textContent=attemptError;
+  success.hidden=!notice;success.textContent=notice;
+ }
+ function clearPasswords(){password.value='';confirmation.value='';$('show-password').checked=false;password.type=confirmation.type='password'}
+ function changeMode(next){if(busy)return;mode=next;attemptError='';notice='';clearPasswords();paint()}
+ async function run(action){if(busy)return;busy=true;attemptError='';notice='';paint();try{await action()}catch(e){attemptError=humanError(e)}finally{busy=false;paint()}}
+ $('email-mode-login').onclick=()=>changeMode('login');$('email-mode-register').onclick=()=>changeMode('register');$('forgot-password').onclick=()=>changeMode('reset');$('back-to-login').onclick=()=>changeMode('login');
+ $('show-password').onchange=()=>{password.type=confirmation.type=$('show-password').checked?'text':'password'};
+ google.onclick=()=>run(()=>LMS.signIn($('remember').checked));
+ form.onsubmit=event=>{
+  event.preventDefault();if(busy||submit.disabled||!form.reportValidity())return;
+  const address=email.value.trim(),pwd=password.value,remember=$('remember').checked;
+  if(mode==='register'&&(pwd.length<8||pwd!==confirmation.value)){attemptError=pwd.length<8?'Use at least 8 characters.':'Passwords do not match.';notice='';paint();return}
+  const requestedMode=mode;
+  run(async()=>{
+   if(requestedMode==='reset'){await LMS.resetPassword(address);notice='If an eligible account exists for that email, a password reset link will be sent. Check your inbox and spam folder.'}
+   else if(requestedMode==='register')await LMS.registerEmail(address,pwd,remember);
+   else await LMS.signInEmail(address,pwd,remember);
+  }).finally(clearPasswords);
+ };
+ $('login-signout').onclick=()=>run(()=>LMS.signOut());
+ $('resend-verification').onclick=()=>run(async()=>{await LMS.resendVerification();notice='Verification email requested. Check your inbox and spam folder.'});
+ $('refresh-verification').onclick=()=>run(async()=>{notice=await LMS.refreshVerification()?'Your email is verified.':'Your email is not yet verified. Open the verification link in your inbox, then try again.'});
  window.addEventListener('academy-lms-change',paint);paint();return;
 }
 if(!$('learning-dashboard'))return;
@@ -43,7 +92,7 @@ function renderHistory(){
 function render(){
  const s=LMS.status(),courses=catalog.map(readCourse),all=courses.reduce((n,c)=>n+c.total,0),done=courses.reduce((n,c)=>n+c.done,0),road=courses.find(c=>c.id==='roadmap'),hist=history(),latest=LMS.get('lms-resume-v1');
  $('greeting').textContent=s.user?'Welcome back, '+s.user.name+'!':'Your learning workspace';
- $('profile-line').textContent=s.user?(s.user.email||'Signed in')+' · Private learning record':'Guest mode — sign in to resume on another device.';
+ $('profile-line').textContent=s.user?(s.user.email||'Signed in')+' · Private learning record'+(s.user.passwordAccount&&!s.user.emailVerified?' · Email not verified (see Account settings)':''):'Guest mode — sign in to resume on another device.';
  $('sync-badge').textContent=s.user?({synced:'Synced',syncing:'Syncing…',pending:'Pending sync',offline:'Cloud unavailable',loading:'Connecting…'}[s.mode]||s.mode):'Guest';
  $('sync-badge').classList.toggle('good',s.mode==='synced');$('sync-detail').textContent=s.message;
  $('sign-in-link').hidden=!!s.user;$('sync-button').hidden=!s.user;$('sign-out-button').hidden=!s.user;$('guest-import').hidden=!(s.user&&LMS.hasGuest());

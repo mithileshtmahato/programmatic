@@ -4,7 +4,7 @@
 'use strict';
 const M=window.AcademyLMSModel, script=document.currentScript, base=new URL('.',script.src), config=window.ACADEMY_FIREBASE_CONFIG||{};
 const valid=!!(config.apiKey&&config.authDomain&&config.projectId&&config.appId&&!JSON.stringify(config).includes('PASTE_'));
-let observedUid=null,user=null,backend=null,mode=valid?'loading':'setup',message=valid?'Connecting to learning account…':'Firebase configuration needed. Guest progress stays in this browser.',view={},cloud={},pending=new Map(),timer=null,flushing=null,persistFailed=false,locked=false,readyDone=false,stopped=false,logoutInProgress=false;
+let observedUid=null,user=null,backend=null,mode=valid?'loading':'setup',message=valid?'Connecting to learning account…':'Firebase configuration needed. Guest progress stays in this browser.',view={},cloud={},pending=new Map(),timer=null,flushing=null,persistFailed=false,locked=false,readyDone=false,stopped=false,logoutInProgress=false,authActionInProgress=false;
 const safeLocal={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false}},del:k=>{try{localStorage.removeItem(k)}catch{}},keys:()=>{try{return Object.keys(localStorage)}catch{return []}}};
 const project=encodeURIComponent(config.projectId||'guest');
 const prefix=uid=>'academy.lms.v1.outbox.'+project+'.'+encodeURIComponent(uid)+'.';
@@ -12,7 +12,7 @@ const cacheKey=uid=>'academy.lms.v1.cache.'+project+'.'+encodeURIComponent(uid);
 const guest=k=>M.parse(k,safeLocal.get(k));
 const eventName='academy-lms-change';
 function publish(){window.dispatchEvent(new CustomEvent(eventName,{detail:status()}))}
-function status(){return {user:user?{uid:user.uid,name:user.displayName||'Learner',email:user.email||''}:null,mode,message,pending:pending.size,configured:valid,localRisk:persistFailed,locked}}
+function status(){return {user:user?{uid:user.uid,name:user.displayName||'Learner',email:user.email||'',emailVerified:!!user.emailVerified,passwordAccount:!!user.providerData?.some(p=>p.providerId==='password')}:null,mode,message,pending:pending.size,configured:valid,localRisk:persistFailed,locked}}
 function setStatus(m,s){mode=m;message=s;publish()}
 function assertKey(k){if(!M.KEYS.includes(k))throw Error('Unregistered learning key')}
 function getItem(k){assertKey(k);if(user)return JSON.stringify(view[k]??M.defaultValue(k));return safeLocal.get(k)}
@@ -89,7 +89,7 @@ async function hydrate(u){
 async function init(){
  if(!valid){readyDone=true;publish();return}
  try{
-  const mod=await deadline(import(new URL('lms-firebase.js',base).href),10000);
+  const mod=await deadline(import(new URL('lms-firebase.js?v=2',base).href),10000);
   if(stopped)return;
   backend=mod.connect(config);
   const first=await deadline(new Promise(resolve=>{backend.watch(u=>{
@@ -98,7 +98,7 @@ async function init(){
    if(!readyDone){resolve(u);return}
    // No account data is left visible when the authenticated identity changes.
    if((u?.uid||null)!==(user?.uid||null)){
-    if(logoutInProgress||locked)return;
+    if(logoutInProgress||authActionInProgress||locked)return;
     locked=true;if(u&&location.pathname.endsWith('/academy-login.html'))location.replace(new URL('my-learning.html',base).href);else location.reload();
    }
   })}),10000);
@@ -107,13 +107,25 @@ async function init(){
  }catch(e){stopped=true;backend=null;user=null;setStatus('unavailable','Could not connect to Firebase. Guest learning is available; refresh to retry sign-in.')}
  readyDone=true;publish();
 }
-async function signIn(remember){
- await ready;if(!backend)throw Error('Configure Firebase or refresh the page first.');
- if(user)return;
- // Auth state callback reloads the page on successful login.
- await backend.login(!!remember);
- if(!locked)location.reload();
+function redirectAfterAuth(){
+ if(locked)return;locked=true;
+ if(location.pathname.endsWith('/academy-login.html'))location.replace(new URL('my-learning.html',base).href);
+ else location.reload();
 }
+async function authenticate(action){
+ await ready;if(!backend)throw Error('Configure Firebase or refresh the page first.');
+ if(user)return;if(authActionInProgress)throw Error('An authentication request is already in progress.');
+ authActionInProgress=true;
+ try{const result=await action();redirectAfterAuth();return result}
+ catch(e){if(observedUid&&observedUid!==(user?.uid||null))redirectAfterAuth();throw e}
+ finally{authActionInProgress=false}
+}
+function signIn(remember){return authenticate(()=>backend.login(!!remember))}
+function signInEmail(email,password,remember){return authenticate(()=>backend.loginEmail(email,password,!!remember))}
+function registerEmail(email,password,remember){return authenticate(()=>backend.registerEmail(email,password,!!remember))}
+async function resetPassword(email){await ready;if(!backend)throw Error('Authentication unavailable.');if(user)throw Error('Sign out before resetting a password.');return backend.resetPassword(email)}
+async function resendVerification(){await ready;if(!user||!backend||locked)throw Error('Sign in first.');await backend.sendVerification()}
+async function refreshVerification(){await ready;if(!user||!backend||locked)throw Error('Sign in first.');const uid=user.uid;const fresh=await backend.refreshUser();if(!fresh||fresh.uid!==uid||locked)throw Error('Account changed.');user=fresh;publish();return !!fresh.emailVerified}
 async function signOut(){
  await ready;if(!user||!backend)return;
  const uid=user.uid;
@@ -145,14 +157,16 @@ function mount(){
  const box=document.createElement('div');box.className='lms-mini';
  const txt=document.createElement('span');txt.className='lms-mini-status';txt.setAttribute('role','status');
  const dash=document.createElement('a');dash.className='lms-mini-link';dash.href=new URL('my-learning.html',base).href;dash.textContent='My Learning';
- const auth=document.createElement('a');auth.className='lms-mini-link';auth.href=new URL('academy-login.html',base).href;auth.textContent='Sign in';
+ const auth=document.createElement('a');auth.className='lms-mini-link';auth.href=new URL('academy-login.html',base).href;auth.textContent='Sign in / Sign up';
  const out=document.createElement('button');out.className='lms-mini-link';out.type='button';out.textContent='Sign out';out.addEventListener('click',()=>signOut().catch(e=>setStatus('offline',e.message)));
- box.append(dash,auth,out,txt);target.append(box);
- function draw(){const s=status();auth.hidden=!!s.user;out.hidden=!s.user;txt.textContent=s.user?s.user.name+' · '+s.message:s.message;txt.dataset.state=s.mode}
+ const cta=document.querySelector('[data-academy-account-cta]');
+ // The Academy landing page has its own prominent account and dashboard links.
+ if(cta)box.append(out,txt);else box.append(dash,auth,out,txt);target.append(box);
+ function draw(){const s=status();if(cta){cta.textContent=s.user?'Account settings':'Sign in / Sign up';}auth.hidden=!!s.user;out.hidden=!s.user;txt.textContent=s.user?s.user.name+' · '+s.message:s.message;txt.dataset.state=s.mode}
  window.addEventListener(eventName,draw);draw();
 }
 const ready=init();
-window.AcademyLMS={ready,status,getItem,setItem,reset,get,syncNow,signIn,signOut,hasGuest,importGuest,clearGuest,visit:safeVisit,attempt:safeAttempt,exportData,base,keys:M.KEYS};
+window.AcademyLMS={ready,status,getItem,setItem,reset,get,syncNow,signIn,signInEmail,registerEmail,resetPassword,resendVerification,refreshVerification,signOut,hasGuest,importGuest,clearGuest,visit:safeVisit,attempt:safeAttempt,exportData,base,keys:M.KEYS};
 window.addEventListener('online',()=>syncNow().catch(()=>{}));
 window.addEventListener('pagehide',()=>{if(pending.size)syncNow().catch(()=>{})});
 window.addEventListener('storage',e=>{if(user&&e.key?.startsWith(prefix(user.uid))&&e.newValue){discover(user.uid);schedule()}});

@@ -42,9 +42,9 @@ window.HUB_CATALOG = [
     "status": "live"
   },
   {
-    "title": "Academy Sign In",
+    "title": "Academy Sign In / Sign Up",
     "url": "academy-login.html",
-    "desc": "Continue with Google and save your learning progress to your account.",
+    "desc": "Sign in with Google or email/password, create an account, reset your password or continue as a guest.",
     "group": "Academy",
     "status": "live"
   },

@@ -1,28 +1,54 @@
 <!doctype html>
 <html lang="en" data-pf-theme="dark">
 <head>
+<link rel="icon" href="favicon.ico?v=2" sizes="16x16 32x32 48x48"><link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
+
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Sign in | AdTech Academy</title><meta name="description" content="Sign in to save your programmatic learning progress across devices.">
+<title>Academy Account | AdTech Academy</title><meta name="description" content="Sign in, register or continue learning as a guest.">
 <script>try{document.documentElement.dataset.pfTheme=localStorage.getItem('mithilesh.portfolio.theme.v1')==='light'?'light':'dark'}catch{}</script>
-<link rel="stylesheet" href="lms.css?v=1">
-<script src="lms-config.js?v=1"></script><script src="lms-model.js?v=1"></script><script src="lms-core.js?v=1"></script>
-<script defer src="lms-pages.js?v=1"></script>
+<link rel="stylesheet" href="lms.css?v=2">
+<script src="lms-config.js?v=1"></script><script src="lms-model.js?v=1"></script><script src="lms-core.js?v=2"></script>
+<script defer src="lms-pages.js?v=2"></script>
 <meta name="robots" content="noindex,follow"></head>
 <body class="lms-page">
-<header class="lms-top"><a class="lms-brand" href="academy-hub.html"><span class="lms-mark" aria-hidden="true">MM</span><span>AdTech Academy<small>Programmatic learning</small></span></a><nav class="lms-topnav" aria-label="Primary"><a href="index.html">Home</a><a href="academy-hub.html">Academy</a><a href="my-learning.html">My Learning</a><button id="lms-theme" type="button" aria-label="Switch color theme">Light mode</button></nav></header>
+<header class="lms-top"><a class="lms-brand" href="academy-hub.html"><span class="lms-mark" aria-hidden="true">M</span><span>AdTech Academy<small>Programmatic learning</small></span></a><nav class="lms-topnav" aria-label="Primary"><a href="index.html">Home</a><a href="academy-hub.html">Academy</a><a href="my-learning.html">My Learning</a><button id="lms-theme" type="button" aria-label="Switch color theme">Light mode</button></nav></header>
 <main class="lms-shell">
-<div class="lms-login-grid">
- <section class="lms-login-info"><span class="lms-kicker">Your learning journey</span><h1>Learn at your pace. Pick up where you left off.</h1><p>Build practical programmatic advertising expertise across the roadmap, platforms and assessments.</p><h3>Continue on any device</h3><p>Your completed lessons, study notes and assessment history are tied to your account.</p><h3>See your next milestone</h3><p>Track progress across eight learning paths and revisit your last lesson.</p><h3>Learn without an account</h3><p>Explore freely as a guest. Sign in whenever you want to sync your learning.</p></section>
- <section class="lms-login-card" aria-labelledby="sign-title"><h2 id="sign-title">Welcome to the Academy</h2><p id="sign-description">Sign in with your own Google account. We don't ask for or store your Google password.</p>
- <div class="lms-note" id="login-status" role="status" aria-live="polite">Connecting…</div>
- <button id="google-login" class="primary" type="button" disabled><span class="lms-gicon" aria-hidden="true">G</span> Continue with Google</button>
- <label class="lms-check" id="remember-label"><input type="checkbox" id="remember"> Keep me signed in on this device (personal devices only).</label>
- <a class="lms-btn" id="open-dashboard" href="my-learning.html" hidden>Open My Learning</a>
- <button id="login-signout" type="button" hidden>Sign out</button>
- <a class="lms-btn" href="academy-hub.html">Continue as guest</a>
- <div class="lms-note" id="login-error" role="alert" hidden></div>
- <p style="font-size:12px">Account data is stored in Firebase under your user ID. Progress and scores are self-reported practice records, not official certifications. Do not add confidential workplace data to notes. On shared devices, sign out after syncing.</p></section>
+<div class="lms-login-grid lms-auth-grid">
+<section class="lms-login-info"><span class="lms-kicker">Programmatic Academy</span><h1>Your expertise.<br> Your pace.</h1><p>Learn from foundations to advanced platform operations.</p>
+<div class="lms-auth-features"><div><strong>Learn</strong><p>117 modules across eight learning paths.</p></div><div><strong>Practice</strong><p>Keep track of assessments, scores and notes.</p></div><div><strong>Resume</strong><p>Sign in to continue on any device or explore locally as a guest.</p></div></div>
+<a class="lms-btn" href="academy-hub.html">Explore the Academy →</a>
+</section>
+<section class="lms-login-card lms-auth-card" aria-labelledby="sign-title">
+<h2 id="sign-title">Welcome to the Academy</h2><p id="sign-description">Choose how to continue learning.</p>
+<div class="lms-note" id="login-status" role="status" aria-live="polite">Connecting…</div>
+<div id="signed-out-actions">
+<button id="google-login" class="lms-google" type="button" disabled><span class="lms-gicon" aria-hidden="true">G</span> Continue with Google</button>
+<div class="lms-auth-divider"><span>or use email</span></div>
+<div class="lms-auth-tabs" role="group" aria-label="Email authentication mode"><button id="email-mode-login" type="button" aria-pressed="true">Log in</button><button id="email-mode-register" type="button" aria-pressed="false">Sign up</button></div>
+<form id="email-form" method="post" autocomplete="on">
+ <div class="lms-field"><label for="auth-email">Email address</label><input id="auth-email" type="email" required autocomplete="email" placeholder="name@example.com" maxlength="254" spellcheck="false"></div>
+ <div class="lms-field" id="password-field"><label for="auth-password">Password</label><input id="auth-password" type="password" required autocomplete="current-password" placeholder="Your password"></div>
+ <div class="lms-field" id="confirm-field" hidden><label for="auth-confirm">Confirm password</label><input id="auth-confirm" type="password" autocomplete="new-password" disabled><small>Use at least 8 characters and a unique password.</small></div>
+ <div class="lms-form-row" id="password-options"><label class="lms-check"><input type="checkbox" id="show-password"> Show password</label><button type="button" class="lms-text-button" id="forgot-password">Forgot password?</button></div>
+ <p class="lms-muted" id="reset-description" hidden>Enter your email and we will request a password reset link.</p>
+ <button class="primary" id="email-submit" type="submit" disabled>Log in with email</button>
+ <button class="lms-text-button" type="button" id="back-to-login" hidden>Back to login</button>
+</form>
+<label class="lms-check" id="remember-label"><input type="checkbox" id="remember"> Keep me signed in on this device (personal devices only).</label>
+<div class="lms-auth-divider"><span>or explore without an account</span></div>
+<a class="lms-btn lms-guest" href="academy-hub.html">Continue as guest →</a>
+<p class="lms-auth-footnote">Guest progress stays in this browser. You can import it after signing in.</p>
 </div>
-<noscript><p class="lms-note">Enable JavaScript for sign-in and synchronization. You may still browse the Academy.</p></noscript>
+<div id="signed-in-actions" hidden>
+ <a class="lms-btn primary" id="open-dashboard" href="my-learning.html">Open My Learning →</a>
+ <div id="verify-panel" class="lms-verify-panel" hidden><strong>Verify your email address</strong><p>Check your inbox for the verification link. If needed, request a new one. Verification is recommended; it is not required to continue studying.</p><div class="lms-actions"><button type="button" id="resend-verification">Resend email</button><button type="button" id="refresh-verification">I've verified</button></div></div>
+ <button id="login-signout" type="button">Sign out</button>
+</div>
+<div class="lms-note lms-auth-error" id="login-error" role="alert" hidden></div>
+<div class="lms-note" id="login-success" role="status" aria-live="polite" hidden></div>
+<p class="lms-auth-footnote">Authentication is handled by Firebase. Your password is never stored by this website or written to Firestore. Avoid adding confidential workplace data to learning notes.</p>
+</section>
+</div>
+<noscript><p class="lms-note">Enable JavaScript for account registration, login and synchronization. You may still browse the Academy.</p></noscript>
 <footer class="lms-footer">Mithilesh Kumar Mahato · Independent AdTech Academy</footer>
 </main></body></html>
