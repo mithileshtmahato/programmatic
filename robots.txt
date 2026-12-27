@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://mithileshmahato.in/sitemap.xml

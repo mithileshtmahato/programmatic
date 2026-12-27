@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" data-pf-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My Learning | AdTech Academy</title><meta name="description" content="Personal Programmatic Academy progress, course milestones, and assessment history.">
+<script>try{document.documentElement.dataset.pfTheme=localStorage.getItem('mithilesh.portfolio.theme.v1')==='light'?'light':'dark'}catch{}</script>
+<link rel="stylesheet" href="lms.css?v=1">
+<script src="lms-config.js?v=1"></script><script src="lms-model.js?v=1"></script><script src="lms-core.js?v=1"></script>
+<script defer src="lms-catalog.js?v=1"></script><script defer src="lms-pages.js?v=1"></script>
+<meta name="robots" content="noindex,follow"></head>
+<body class="lms-page">
+<header class="lms-top"><a class="lms-brand" href="academy-hub.html"><span class="lms-mark">MM</span><span>AdTech Academy<small>Learning workspace</small></span></a><nav class="lms-topnav" aria-label="Primary"><a href="index.html">Home</a><a href="academy-hub.html">Academy</a><a href="assessment-center.html">Assessments</a><button type="button" id="lms-theme">Light mode</button></nav></header>
+<main class="lms-shell" id="learning-dashboard">
+ <section class="lms-hero"><div><span class="lms-kicker">My Learning</span><h1 id="greeting">Loading your learning workspace…</h1><p id="profile-line">Your curriculum, progress and assessment results in one place.</p></div><div><div class="lms-pill" id="sync-badge" role="status">Connecting</div><div class="lms-actions" style="margin-top:12px"><a href="academy-login.html" class="lms-btn primary" id="sign-in-link">Sign in</a><button id="sync-button" type="button" hidden>Sync &amp; refresh</button><button id="sign-out-button" type="button" hidden>Sign out</button></div></div></section>
+ <p class="lms-note" id="sync-detail" role="status" aria-live="polite">Loading learning data…</p>
+ <section id="guest-import" class="lms-panel lms-section" hidden><h2 style="margin:0">Import your previous guest progress</h2><p class="lms-muted">This browser contains learning activity saved before sign-in. Only import it if it belongs to you. Account notes take precedence.</p><div class="lms-actions"><button id="import-button" class="primary" type="button">Import guest progress</button><button id="clear-guest" type="button">Remove guest data</button></div></section>
+ <div class="lms-stats" id="lms-stats" aria-live="polite"></div>
+ <section class="lms-panel lms-resume" id="resume-panel" hidden><div><span class="lms-kicker">Continue learning</span><h2 id="resume-title"></h2><p id="resume-desc"></p></div><a class="lms-btn primary" id="resume-link" href="programmatic-roadmap.html">Continue lesson →</a></section>
+ <section class="lms-section"><div class="lms-section-head"><h2>Your courses</h2><label>Filter <select id="course-filter" aria-label="Filter courses"><option value="all">All courses</option><option value="active">In progress</option><option value="done">Completed</option><option value="new">Not started</option></select></label></div><div class="lms-courses" id="course-cards"></div></section>
+ <section class="lms-section"><div class="lms-section-head"><h2>Assessment history</h2><div class="lms-actions"><label for="attempt-filter">Track</label><select id="attempt-filter"><option value="all">All assessments</option></select><a class="lms-btn" href="assessment-center.html">Take assessment</a></div></div><div class="lms-panel"><div class="lms-table-scroll" id="attempt-history"></div><p class="lms-muted" id="legacy-scores"></p><p class="lms-muted" style="font-size:12px">Pass mark: 80% (rounded display may differ from precise score). These are practice results, not verified credentials.</p></div></section>
+ <section class="lms-section"><div class="lms-section-head"><h2>Learning data</h2></div><div class="lms-panel"><p class="lms-muted">Export an individual record including notes and completion information. To reset a course, use its own reset control. Cloud sync stores learning records, not files uploaded to portfolio tools.</p><div class="lms-actions"><button type="button" id="export-learning">Export learning record (JSON)</button><button type="button" id="export-attempts">Export assessments (CSV)</button><a class="lms-btn" href="academy-login.html">Account settings</a></div></div></section>
+ <noscript><p class="lms-note">Enable JavaScript to view your personal learning progress.</p></noscript>
+ <footer class="lms-footer">© 2026 Mithilesh Kumar Mahato · Independent education project. Use synthetic or authorized learning data only.</footer>
+</main></body></html>

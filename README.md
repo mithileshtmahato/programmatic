@@ -1,25 +1,32 @@
-# Mithilesh Kumar Mahato – Portfolio
+# Mithilesh Kumar Mahato — Programmatic & AdTech portfolio
 
-Static multi-page site. No build step.
+Production static website for **https://mithileshmahato.in/**, published from
+`mithileshtmahato/programmatic` via GitHub Pages. No npm, Git installation, or
+build step is required.
 
-| Page | File |
-|---|---|
-| Home | index.html |
-| About | about.html |
-| Experience | experience.html |
-| Skills | skills.html |
-| Projects & analytics | projects.html |
-| NOVA dashboard | dashboard.html |
-| Programmatic KPI Lab | kpi-lab.html |
-| Certifications | certifications.html |
-| Contact | contact.html |
+- `index.html`: one-page profile, latest supplied experience, portrait, dark/light mode.
+- `adtech-lab.html`: tool directory (CampaignOS, ReportFusion, StreamIQ,
+  AudienceIQ, DealScope, OptiMind, PulseBI, War Room, Copilot and earlier tools).
+- `projects.html`, `dashboard.html`, `kpi-lab.html`: projects, NOVA demo and KPI Lab.
+- `academy-hub.html`: learning tracks, roadmap, 117 trackable modules, assessments.
+- `academy-login.html`, `my-learning.html`: Firebase Google login and learner progress.
+- `programmatic-academy/dv360.html`: advanced DV360 course. Keep its folder.
+- `sdf-studio-pro.html`, `sdf-studio.html`: SDF workspace and original/basic builder.
 
-Shared files: styles.css, site.js (menu, reveal, contact form, resume check), kpi-lab.js, live-dash.js, assets/.
+## Publish
+Publish from the intended branch and repository root. Preserve `CNAME` and
+`.nojekyll`. Use the provided production deployment instructions to configure
+Firebase Auth authorized domains and to publish Firestore security rules.
+The Firebase web configuration is already included; it identifies the project
+and does not contain administrative credentials.
 
-## Edit later
-- Resume: add `assets/Mithilesh_Kumar_Mahato_Resume.pdf`; the Download Resume button appears on the Contact page automatically.
-- Search the HTML for `EDIT-UPWORK`, `EDIT-TECHM` and `VERIFY` comments.
-- HTML/CSS certificate: add a card to certifications.html when you have its credential URL.
+## Optional server features
+The local rule-based Copilot and static tools work without a server. Optional
+AI uses the separately deployed authenticated Groq gateway. Live CreativeCheck
+video QC and LaunchGuard network checks require the existing separately hosted
+CreativeCheck backend. Keep its actual HTTPS endpoint in `config.js` if you have it.
+GitHub Pages cannot run Python. Never place service-account keys, private API
+keys, operator tokens or employer data into this public repository.
 
-## Deploy
-Netlify: drag the folder to app.netlify.com/drop. Vercel: import the repo, framework "Other". GitHub Pages: Settings > Pages > Deploy from a branch > main / root.
+Sample files and learning scenarios are for demonstration. Check all publicly
+displayed career information and sample data before publishing.
